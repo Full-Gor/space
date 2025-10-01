@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sci-Fi Floating Metropolis</title>
+    <link rel="icon" href="data:,">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #000000;
+            overflow: hidden;
+            height: 100vh;
+            cursor: crosshair;
+        }
+
+        #container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #00ffff;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #00ffff;
+            font-family: 'Arial', sans-serif;
+            max-width: 300px;
+        }
+
+        p {
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        #stargate-info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: #ff6600;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #ff6600;
+            font-family: 'Arial', sans-serif;
+            display: none;
+        }
+
+        #minimap {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 250px;
+            height: 250px;
+            background: rgba(0, 20, 40, 0.7);
+            border: 3px solid #00ffff;
+            border-radius: 10px;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+
+        #minimap canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 7px;
+        }
+
+        #chevron-interface {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 20px;
+            border: 3px solid #ff6600;
+            display: none;
+            z-index: 150;
+            font-family: 'Arial', sans-serif;
+            color: #ff6600;
+        }
+
+        #chevron-interface h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #00ffff;
+        }
+
+        .chevron-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .chevron-button {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(145deg, #2a2a2a, #1a1a1a);
+            border: 3px solid #ff6600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: #ff6600;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .chevron-button:hover {
+            background: linear-gradient(145deg, #ff6600, #ff8833);
+            transform: scale(1.1);
+            box-shadow: 0 0 20px #ff6600;
+        }
+
+        .chevron-button.locked {
+            background: linear-gradient(145deg, #ff6600, #cc5500);
+            border-color: #ffaa00;
+            box-shadow: 0 0 30px #ff6600;
+        }
+
+        .chevron-button.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        #sequence-display {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 15px;
+            min-height: 40px;
+        }
+
+        #chevron-buttons {
+            text-align: center;
+        }
+
+        .action-button {
+            background: #ff6600;
+            border: none;
+            padding: 12px 30px;
+            margin: 5px;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .action-button:hover {
+            background: #ff8833;
+            transform: scale(1.05);
+        }
+
+        .action-button.validate {
+            background: #00ff00;
+        }
+
+        .action-button.validate:hover {
+            background: #00cc00;
+        }
+
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        #crosshair::before,
+        #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(0, 255, 255, 0.8);
+        }
+
+        #crosshair::before {
+            width: 2px;
+            height: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        #crosshair::after {
+            width: 20px;
+            height: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        #click-instruction {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #00ffff;
+            font-family: Arial, sans-serif;
+            font-size: 24px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            border: 3px solid #00ffff;
+            z-index: 200;
+            display: block;
+            text-align: center;
+        }
+
+        #mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: none;
+            z-index: 100;
+        }
+
+        .mobile-joystick {
+            width: 120px;
+            height: 120px;
+            background: rgba(0, 255, 255, 0.3);
+            border: 3px solid #00ffff;
+            border-radius: 50%;
+            position: relative;
+            touch-action: none;
+        }
+
+        .mobile-joystick-inner {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 102, 0, 0.8);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+    </style>
+</head>
+<body>
+    <div id="container"></div>
+    
+    <div id="crosshair"></div>
+    
+    <div id="click-instruction">
+        Cliquez pour commencer<br>
+        <small style="font-size: 16px;">Déplacez la souris pour regarder</small>
+    </div>
+    
+    <div id="controls">
+        <h3>🚀 Métropole Spatiale</h3>
+        <p>
+            <strong>ZQSD</strong> : Déplacements<br>
+            <strong>Souris</strong> : Caméra<br>
+            <strong>Molette</strong> : Avancer/Reculer<br>
+            <strong>Clic Droit</strong> : Monter<br>
+            <strong>Espace</strong> : Monter<br>
+            <strong>Shift</strong> : Descendre<br>
+            <strong>C</strong> : Caméra libre 360°<br>
+            <strong>G</strong> : Afficher Stargate<br>
+            <strong>E</strong> : Interface Chevrons<br>
+            <strong>ESC</strong> : Libérer souris
+        </p>
+    </div>
+
+    <div id="stargate-info">
+        <h3>🌀 STARGATE</h3>
+        <p id="chevron-status">Appuyez sur E pour composer</p>
+        <p style="font-size: 10px; margin-top: 5px;">Code: 2 → 5 → 7 → 0 → 4 → 8 → 1</p>
+    </div>
+
+    <div id="minimap">
+        <canvas id="minimapCanvas"></canvas>
+    </div>
+
+    <div id="chevron-interface">
+        <h2>🌀 INTERFACE STARGATE</h2>
+        <div id="sequence-display">Séquence: </div>
+        <div class="chevron-grid" id="chevron-grid">
+            <!-- Les glyphes seront générés en JavaScript -->
+        </div>
+        <div id="chevron-buttons">
+            <button class="action-button validate" onclick="validateSequence()">✓ VALIDER</button>
+            <button class="action-button" onclick="resetChevronInterface()">↺ RESET</button>
+            <button class="action-button" onclick="closeChevronInterface()">✕ FERMER</button>
+        </div>
+    </div>
+
+    <div id="mobile-controls">
+        <div class="mobile-joystick" id="joystick">
+            <div class="mobile-joystick-inner"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        const SCALE = 10;
+        let scene, camera, renderer;
+        let flyingCars = [];
+        let floatingStores = [];
+        let capsuleSpheres = [];
+        let keys = {};
+        
+        // Navette pilotable
+        let shuttle = null;
+        let shuttleWindow = null;
+        let windowMaterial = null;
+        let windowGlowMaterial = null;
+        let windowLight = null;
+        let shuttleRotation = 0;
+        let shuttleSpeed = 0;
+        let shuttleVerticalSpeed = 0;
+        let shuttleMaxSpeed = 50; // Adapté pour l'échelle de space.html
+        let shuttleMaxVerticalSpeed = 25;
+        let shuttleAcceleration = 2;
+        let shuttleFriction = 0.95;
+        let cameraDistance = 600; // Distance caméra éloignée (x2.4 plus loin)
+        let cameraHeight = 100; // Hauteur augmentée aussi
+        
+        // Contrôles de la navette
+        let isPointerLocked = false;
+        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
+        let moveUp = false, moveDown = false;
+        let velocity = new THREE.Vector3();
+        let direction = new THREE.Vector3();
+        let euler = new THREE.Euler(0, 0, 0, 'YXZ'); // Fenêtre rouge devant
+        let rightMouseDown = false;
+        let prevMouseX = 0, prevMouseY = 0;
+        
+        // Mode caméra
+        let freeCameraMode = false; // false = vue navette, true = caméra libre 360°
+        let savedCameraPosition = new THREE.Vector3();
+        let freeCameraEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+        
+        // Stargate
+        let stargateGroup = null;
+        let stargateVisible = false;
+        let stargateRing = null;
+        let chevrons = [];
+        let symbols = [];
+        let currentRotation = 0;
+        let targetRotation = 0;
+        let isDialing = false;
+        let dialedSymbols = [];
+        let eventHorizon = null;
+        let raycaster = new THREE.Raycaster();
+        let mouse = new THREE.Vector2();
+        
+        // Minimap
+        let minimapCanvas, minimapCtx;
+        let minimapScale = 0.003; // Échelle de la minimap (réduite pour voir 10x plus loin)
+        
+        // Interface chevrons
+        let chevronInterfaceOpen = false;
+        let selectedChevrons = [];
+        
+        const CHEVRON_NUMBERS = ['0', '1', '2', '3', '4', '5', '6', '7', '8'];
+        const STARGATE_SYMBOLS = ['⊕', '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏'];
+        const CORRECT_SEQUENCE = [2, 5, 7, 0, 4, 8, 1]; // Séquence correcte avec des numéros
+        
+        // Mobile
+        let isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        let touchStartX = 0, touchStartY = 0;
+        let joystickActive = false;
+        let joystickDelta = { x: 0, y: 0 };
+        
+        function init() {
+            console.log('🚀 Initialisation...');
+            
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000000, 0.00002);
+            
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 30000);
+            camera.position.set(0, 600, 500);
+            euler.x = 0; // Regarder droit devant
+            
+            console.log('📷 Caméra position:', camera.position);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.0;
+            document.getElementById('container').appendChild(renderer.domElement);
+            
+            setupLighting();
+            createStarBackground();
+            createStargate();
+            createFloatingStores();
+            createFlyingCars();
+            createCapsuleSpheres();
+            createShuttle(); // Créer la navette pilotable
+            addParticles();
+            setupControls();
+            setupMinimap();
+            setupChevronInterface();
+            
+            if (isMobile) {
+                document.getElementById('mobile-controls').style.display = 'block';
+                setupMobileControls();
+                document.getElementById('click-instruction').style.display = 'none';
+                isPointerLocked = true;
+            }
+            
+            window.addEventListener('resize', onWindowResize);
+            
+            console.log('✅ Initialisation terminée - démarrage animation');
+            console.log('🎯 Objets dans la scène:', scene.children.length);
+            console.log('🏢 Stations:', floatingStores.length);
+            console.log('🚀 Navettes:', flyingCars.length);
+            console.log('🌐 Sphères Capsule:', capsuleSpheres.length);
+            console.log('📏 Zones - Stations: ±80000, Navettes: ±30000, Sphères: ±5000 (sans collision)');
+            
+            animate();
+        }
+        
+        function setupMinimap() {
+            minimapCanvas = document.getElementById('minimapCanvas');
+            minimapCanvas.width = 250;
+            minimapCanvas.height = 250;
+            minimapCtx = minimapCanvas.getContext('2d');
+        }
+        
+        function drawMinimap() {
+            if (!minimapCtx) return;
+            
+            // Fond
+            minimapCtx.fillStyle = 'rgba(0, 10, 20, 0.9)';
+            minimapCtx.fillRect(0, 0, 250, 250);
+            
+            // Grille
+            minimapCtx.strokeStyle = 'rgba(0, 255, 255, 0.2)';
+            minimapCtx.lineWidth = 1;
+            for (let i = 0; i <= 250; i += 50) {
+                minimapCtx.beginPath();
+                minimapCtx.moveTo(i, 0);
+                minimapCtx.lineTo(i, 250);
+                minimapCtx.stroke();
+                minimapCtx.beginPath();
+                minimapCtx.moveTo(0, i);
+                minimapCtx.lineTo(250, i);
+                minimapCtx.stroke();
+            }
+            
+            const centerX = 125;
+            const centerY = 125;
+            
+            // Calculer la position relative de tout par rapport à la navette
+            const playerX = shuttle ? shuttle.position.x : camera.position.x;
+            const playerZ = shuttle ? shuttle.position.z : camera.position.z;
+            
+            // Bâtiments (stations spatiales)
+            minimapCtx.fillStyle = '#00ffff';
+            minimapCtx.strokeStyle = '#00ffff';
+            minimapCtx.lineWidth = 1;
+            floatingStores.forEach(store => {
+                const relX = (store.position.x - playerX) * minimapScale;
+                const relZ = (store.position.z - playerZ) * minimapScale;
+                const x = centerX + relX;
+                const z = centerY + relZ;
+                if (x > -10 && x < 260 && z > -10 && z < 260) {
+                    minimapCtx.fillRect(x - 4, z - 4, 8, 8);
+                    minimapCtx.strokeRect(x - 5, z - 5, 10, 10);
+                }
+            });
+            
+            // Navettes (3 types)
+            flyingCars.forEach(car => {
+                const relX = (car.mesh.position.x - playerX) * minimapScale;
+                const relZ = (car.mesh.position.z - playerZ) * minimapScale;
+                const x = centerX + relX;
+                const z = centerY + relZ;
+                if (x > -5 && x < 255 && z > -5 && z < 255) {
+                    // Couleur selon le type
+                    if (car.type === 'white') {
+                        minimapCtx.fillStyle = '#ffffff';
+                        minimapCtx.strokeStyle = '#ff0000';
+                        minimapCtx.lineWidth = 1;
+                        minimapCtx.beginPath();
+                        minimapCtx.arc(x, z, 2.5, 0, Math.PI * 2);
+                        minimapCtx.fill();
+                        minimapCtx.stroke();
+                    } else if (car.type === 'namek') {
+                        minimapCtx.fillStyle = '#c0d0e0';
+                        minimapCtx.strokeStyle = '#2a8844';
+                        minimapCtx.lineWidth = 1;
+                        minimapCtx.beginPath();
+                        minimapCtx.arc(x, z, 3, 0, Math.PI * 2);
+                        minimapCtx.fill();
+                        minimapCtx.stroke();
+                    } else {
+                        minimapCtx.fillStyle = '#ff8800';
+                    minimapCtx.beginPath();
+                    minimapCtx.arc(x, z, 2, 0, Math.PI * 2);
+                    minimapCtx.fill();
+                    }
+                }
+            });
+            
+            // Sphères Capsule Corp
+            minimapCtx.fillStyle = '#d4c4a8';
+            minimapCtx.strokeStyle = '#2a5544';
+            minimapCtx.lineWidth = 2;
+            capsuleSpheres.forEach(sphere => {
+                const relX = (sphere.position.x - playerX) * minimapScale;
+                const relZ = (sphere.position.z - playerZ) * minimapScale;
+                const x = centerX + relX;
+                const z = centerY + relZ;
+                if (x > -10 && x < 260 && z > -10 && z < 260) {
+                    minimapCtx.beginPath();
+                    minimapCtx.arc(x, z, 5, 0, Math.PI * 2);
+                    minimapCtx.fill();
+                    minimapCtx.stroke();
+                }
+            });
+            
+            // Stargate (si visible)
+            if (stargateVisible && stargateGroup) {
+                const relX = (stargateGroup.position.x - playerX) * minimapScale;
+                const relZ = (stargateGroup.position.z - playerZ) * minimapScale;
+                const x = centerX + relX;
+                const z = centerY + relZ;
+                
+                if (x > -20 && x < 270 && z > -20 && z < 270) {
+                    minimapCtx.fillStyle = '#ff6600';
+                    minimapCtx.strokeStyle = '#ffaa00';
+                    minimapCtx.lineWidth = 3;
+                    minimapCtx.beginPath();
+                    minimapCtx.arc(x, z, 10, 0, Math.PI * 2);
+                    minimapCtx.fill();
+                    minimapCtx.stroke();
+                    
+                    // Pulsation
+                    const pulse = Math.sin(Date.now() * 0.005) * 3 + 12;
+                    minimapCtx.strokeStyle = 'rgba(255, 170, 0, 0.5)';
+                    minimapCtx.lineWidth = 2;
+                    minimapCtx.beginPath();
+                    minimapCtx.arc(x, z, pulse, 0, Math.PI * 2);
+                    minimapCtx.stroke();
+                    
+                    // Texte
+                    minimapCtx.fillStyle = '#ff6600';
+                    minimapCtx.font = 'bold 11px Arial';
+                    minimapCtx.fillText('GATE', x - 17, z - 15);
+                }
+            }
+            
+            // Position de la navette pilotée (toujours au centre)
+            minimapCtx.save();
+            minimapCtx.translate(centerX, centerY);
+            minimapCtx.rotate(euler.y);
+            
+            // Navette pilotée (icone au centre)
+            const playerSize = 12;
+            minimapCtx.fillStyle = '#ffffff';
+            minimapCtx.strokeStyle = '#ff0000';
+            minimapCtx.lineWidth = 3;
+            
+            minimapCtx.beginPath();
+            minimapCtx.arc(0, 0, playerSize, 0, Math.PI * 2);
+            minimapCtx.fill();
+            minimapCtx.stroke();
+            
+            // Triangle directionnel sur la navette
+            minimapCtx.fillStyle = '#ff0000';
+            minimapCtx.beginPath();
+            minimapCtx.moveTo(0, -playerSize + 3);
+            minimapCtx.lineTo(-4, -playerSize + 8);
+            minimapCtx.lineTo(4, -playerSize + 8);
+            minimapCtx.closePath();
+            minimapCtx.fill();
+            
+            minimapCtx.restore();
+            
+            // Bordure
+            minimapCtx.strokeStyle = '#00ffff';
+            minimapCtx.lineWidth = 3;
+            minimapCtx.strokeRect(0, 0, 250, 250);
+            
+            // Légende
+            minimapCtx.fillStyle = '#ffffff';
+            minimapCtx.font = 'bold 11px Arial';
+            minimapCtx.fillText('X:' + Math.round(camera.position.x) + ' Z:' + Math.round(camera.position.z), 5, 15);
+            minimapCtx.fillText('Y:' + Math.round(camera.position.y), 5, 30);
+            
+            // Compteurs des navettes
+            const whiteCount = flyingCars.filter(c => c.type === 'white').length;
+            const namekCount = flyingCars.filter(c => c.type === 'namek').length;
+            const xwingCount = flyingCars.filter(c => c.type === 'xwing').length;
+            
+            minimapCtx.fillStyle = '#00ffff';
+            minimapCtx.fillText('Stations: ' + floatingStores.length, 5, 210);
+            minimapCtx.fillStyle = '#ffffff';
+            minimapCtx.fillText('Blanches: ' + whiteCount, 5, 223);
+            minimapCtx.fillStyle = '#c0d0e0';
+            minimapCtx.fillText('Namek: ' + namekCount, 5, 236);
+            minimapCtx.fillStyle = '#ff8800';
+            minimapCtx.fillText('X-Wing: ' + xwingCount, 5, 249);
+            minimapCtx.fillStyle = '#d4c4a8';
+            minimapCtx.fillText('Sphères: ' + capsuleSpheres.length, 125, 223);
+            minimapCtx.fillStyle = '#ffffff';
+            minimapCtx.fillText('🚀 Vous: 1', 125, 236);
+        }
+        
+        function setupChevronInterface() {
+            const grid = document.getElementById('chevron-grid');
+            
+            // Créer 9 boutons avec numéros de 0 à 8
+            for (let i = 0; i < 9; i++) {
+                const button = document.createElement('button');
+                button.className = 'chevron-button';
+                button.setAttribute('data-symbol', i);
+                button.textContent = i.toString();
+                button.style.fontSize = '48px';
+                button.style.fontWeight = 'bold';
+                button.style.color = '#ff6600';
+                
+                grid.appendChild(button);
+                
+                button.addEventListener('click', () => {
+                    if (chevronInterfaceOpen && selectedChevrons.length < 7 && !button.classList.contains('locked')) {
+                        selectedChevrons.push(i);
+                        button.classList.add('locked');
+                        updateSequenceDisplay();
+                        
+                        if (selectedChevrons.length >= 7) {
+                            document.querySelectorAll('.chevron-button').forEach(b => {
+                                if (!b.classList.contains('locked')) {
+                                    b.classList.add('disabled');
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+        }
+        
+        function updateSequenceDisplay() {
+            const display = document.getElementById('sequence-display');
+            const symbols = selectedChevrons.map(i => CHEVRON_NUMBERS[i]).join(' → ');
+            display.textContent = 'Séquence: ' + symbols + ' (' + selectedChevrons.length + '/7)';
+        }
+        
+        function openChevronInterface() {
+            if (!stargateVisible) {
+                alert('Le Stargate doit être visible! Appuyez sur G d\'abord.');
+                return;
+            }
+            chevronInterfaceOpen = true;
+            document.getElementById('chevron-interface').style.display = 'block';
+            document.getElementById('click-instruction').style.display = 'none';
+            document.exitPointerLock();
+        }
+        
+        function closeChevronInterface() {
+            chevronInterfaceOpen = false;
+            document.getElementById('chevron-interface').style.display = 'none';
+            // Ne pas réafficher l'instruction de clic si déjà en pointer lock
+            if (!isPointerLocked && !isMobile) {
+                document.getElementById('click-instruction').style.display = 'block';
+            }
+        }
+        
+        function resetChevronInterface() {
+            selectedChevrons = [];
+            const buttons = document.querySelectorAll('.chevron-button');
+            buttons.forEach(button => {
+                button.classList.remove('locked');
+                button.classList.remove('disabled');
+            });
+            updateSequenceDisplay();
+        }
+        
+        function validateSequence() {
+            if (selectedChevrons.length !== 7) {
+                alert('Vous devez sélectionner 7 chevrons!');
+                return;
+            }
+            
+            let correct = true;
+            for (let i = 0; i < 7; i++) {
+                if (selectedChevrons[i] !== CORRECT_SEQUENCE[i]) {
+                    correct = false;
+                    break;
+                }
+            }
+            
+            if (correct) {
+                activateStargate();
+                closeChevronInterface();
+                alert('✅ Séquence correcte! Le Stargate est activé!\n🌀 Approchez-vous du vortex bleu...');
+            } else {
+                alert('❌ Séquence incorrecte! Réessayez.\n\n💡 Indice: La séquence correcte est 2 → 5 → 7 → 0 → 4 → 8 → 1');
+                resetChevronInterface();
+            }
+        }
+        
+        function setupControls() {
+            const blocker = document.getElementById('click-instruction');
+            
+            renderer.domElement.addEventListener('click', () => {
+                if (!isPointerLocked && !isMobile) {
+                    renderer.domElement.requestPointerLock();
+                }
+            });
+            
+            document.addEventListener('pointerlockchange', () => {
+                if (document.pointerLockElement === renderer.domElement) {
+                    isPointerLocked = true;
+                    blocker.style.display = 'none';
+                } else {
+                    isPointerLocked = false;
+                    blocker.style.display = 'block';
+                }
+            });
+            
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mousedown', onMouseDown);
+            document.addEventListener('mouseup', onMouseUp);
+            document.addEventListener('wheel', onWheel);
+            document.addEventListener('keydown', onKeyDown);
+            document.addEventListener('keyup', onKeyUp);
+            document.addEventListener('contextmenu', (e) => e.preventDefault());
+        }
+        
+        function setupMobileControls() {
+            const joystick = document.getElementById('joystick');
+            const joystickInner = joystick.querySelector('.mobile-joystick-inner');
+            
+            joystick.addEventListener('touchstart', (e) => {
+                joystickActive = true;
+                e.preventDefault();
+            });
+            
+            joystick.addEventListener('touchmove', (e) => {
+                if (!joystickActive) return;
+                const touch = e.touches[0];
+                const rect = joystick.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const deltaX = touch.clientX - centerX;
+                const deltaY = touch.clientY - centerY;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                const maxDistance = 35;
+                
+                if (distance < maxDistance) {
+                    joystickInner.style.transform = `translate(calc(-50% + ${deltaX}px), calc(-50% + ${deltaY}px))`;
+                    joystickDelta.x = deltaX / maxDistance;
+                    joystickDelta.y = deltaY / maxDistance;
+                } else {
+                    const angle = Math.atan2(deltaY, deltaX);
+                    const limitedX = Math.cos(angle) * maxDistance;
+                    const limitedY = Math.sin(angle) * maxDistance;
+                    joystickInner.style.transform = `translate(calc(-50% + ${limitedX}px), calc(-50% + ${limitedY}px))`;
+                    joystickDelta.x = Math.cos(angle);
+                    joystickDelta.y = Math.sin(angle);
+                }
+                e.preventDefault();
+            });
+            
+            joystick.addEventListener('touchend', () => {
+                joystickActive = false;
+                joystickInner.style.transform = 'translate(-50%, -50%)';
+                joystickDelta = { x: 0, y: 0 };
+            });
+            
+            // Touch sur l'écran pour la caméra
+            renderer.domElement.addEventListener('touchstart', (e) => {
+                if (e.target !== joystick && !joystick.contains(e.target)) {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }
+            });
+            
+            renderer.domElement.addEventListener('touchmove', (e) => {
+                if (e.target !== joystick && !joystick.contains(e.target) && e.touches.length === 1) {
+                    const deltaX = e.touches[0].clientX - touchStartX;
+                    const deltaY = e.touches[0].clientY - touchStartY;
+                    
+                    euler.y -= deltaX * 0.002;
+                    euler.x -= deltaY * 0.002;
+                    euler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, euler.x));
+                    
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }
+            });
+        }
+        
+        function onMouseMove(event) {
+            if (isPointerLocked && !isMobile) {
+                const movementX = event.movementX || 0;
+                const movementY = event.movementY || 0;
+                
+                if (freeCameraMode) {
+                    // Mode caméra libre 360°
+                    freeCameraEuler.y -= movementX * 0.002;
+                    freeCameraEuler.x -= movementY * 0.002;
+                    freeCameraEuler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, freeCameraEuler.x));
+                } else {
+                    // Mode pilotage navette
+                euler.y -= movementX * 0.002;
+                euler.x -= movementY * 0.002;
+                euler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, euler.x));
+                }
+            }
+            
+            // Pour le raycasting des symboles
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+        }
+        
+        function onMouseDown(event) {
+            if (event.button === 2) { // Clic droit
+                rightMouseDown = true;
+            } else if (event.button === 0 && stargateVisible && isPointerLocked) { // Clic gauche
+                checkSymbolClick();
+            }
+        }
+        
+        function onMouseUp(event) {
+            if (event.button === 2) {
+                rightMouseDown = false;
+            }
+        }
+        
+        function onWheel(event) {
+            const delta = event.deltaY;
+            if (delta > 0) {
+                moveForward = true;
+                setTimeout(() => moveForward = false, 100);
+            } else {
+                moveBackward = true;
+                setTimeout(() => moveBackward = false, 100);
+            }
+        }
+        
+        function onKeyDown(event) {
+            const key = event.key.toLowerCase();
+            
+            switch(key) {
+                case 'z': moveBackward = true; break;
+                case 's': moveForward = true; break;
+                case 'd': moveLeft = true; break;
+                case 'q': moveRight = true; break;
+                case ' ': moveUp = true; event.preventDefault(); break;
+                case 'shift': moveDown = true; break;
+                case 'g': toggleStargate(); break;
+                case 'e': openChevronInterface(); break;
+                case 'c': toggleCameraMode(); break;
+                case 'escape': 
+                    document.exitPointerLock();
+                    closeChevronInterface();
+                    break;
+            }
+        }
+        
+        function onKeyUp(event) {
+            const key = event.key.toLowerCase();
+            
+            switch(key) {
+                case 'z': moveBackward = false; break;
+                case 's': moveForward = false; break;
+                case 'd': moveLeft = false; break;
+                case 'q': moveRight = false; break;
+                case ' ': moveUp = false; break;
+                case 'shift': moveDown = false; break;
+            }
+        }
+        
+        function checkSymbolClick() {
+            if (!stargateVisible || isDialing) return;
+            
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera); // Centre de l'écran
+            const intersects = raycaster.intersectObjects(symbols);
+            
+            if (intersects.length > 0) {
+                const clickedSymbol = intersects[0].object;
+                if (clickedSymbol.userData.isSymbol) {
+                    dialSymbol(clickedSymbol.userData.symbolIndex);
+                }
+            }
+        }
+        
+        function setupLighting() {
+            const ambientLight = new THREE.AmbientLight(0xffffff, 2.5);
+            scene.add(ambientLight);
+            
+            const dirLight1 = new THREE.DirectionalLight(0x00ffff, 1.2);
+            dirLight1.position.set(1000, 2000, 500);
+            dirLight1.castShadow = true;
+            dirLight1.shadow.camera.far = 5000;
+            scene.add(dirLight1);
+            
+            const dirLight2 = new THREE.DirectionalLight(0xff00ff, 1.2);
+            dirLight2.position.set(-1000, 2000, -500);
+            scene.add(dirLight2);
+            
+            const dirLight3 = new THREE.DirectionalLight(0xff6600, 0.8);
+            dirLight3.position.set(0, -1000, 0);
+            scene.add(dirLight3);
+        }
+        
+        function createStarBackground() {
+            const geometry = new THREE.SphereGeometry(10000, 64, 64);
+            const material = new THREE.MeshBasicMaterial({
+                color: 0x000000,
+                side: THREE.BackSide
+            });
+            const stars = new THREE.Mesh(geometry, material);
+            scene.add(stars);
+            
+            const starGeometry = new THREE.BufferGeometry();
+            const starMaterial = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 1.5,
+                transparent: true,
+                opacity: 0.8
+            });
+            const starVertices = [];
+            for (let i = 0; i < 15000; i++) {
+                const x = (Math.random() - 0.5) * 20000;
+                const y = (Math.random() - 0.5) * 20000;
+                const z = (Math.random() - 0.5) * 20000;
+                starVertices.push(x, y, z);
+            }
+            starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+            const starPoints = new THREE.Points(starGeometry, starMaterial);
+            scene.add(starPoints);
+        }
+        
+        function createStargate() {
+            stargateGroup = new THREE.Group();
+            
+            const outerRadius = 25 * SCALE;
+            const innerRadius = 20 * SCALE;
+            
+            // Anneau principal
+            const ringGeometry = new THREE.TorusGeometry(
+                (outerRadius + innerRadius) / 2, 
+                (outerRadius - innerRadius) / 2, 
+                32, 128
+            );
+            const ringMaterial = new THREE.MeshBasicMaterial({
+                color: 0x888888
+            });
+            stargateRing = new THREE.Mesh(ringGeometry, ringMaterial);
+            
+            // Hiéroglyphes sur l'anneau (39 symboles)
+            for (let i = 0; i < 39; i++) {
+                const angle = (i / 39) * Math.PI * 2;
+                const symbolGeo = new THREE.BoxGeometry(2 * SCALE, 3 * SCALE, 0.8 * SCALE);
+                const symbolMat = new THREE.MeshBasicMaterial({
+                    color: 0x666666
+                });
+                const symbolMesh = new THREE.Mesh(symbolGeo, symbolMat);
+                const radius = (outerRadius + innerRadius) / 2;
+                symbolMesh.position.x = Math.cos(angle) * radius;
+                symbolMesh.position.y = Math.sin(angle) * radius;
+                symbolMesh.rotation.z = angle + Math.PI / 2;
+                stargateRing.add(symbolMesh);
+            }
+            
+            stargateGroup.add(stargateRing);
+            
+            // Structure externe
+            const frameGeometry = new THREE.TorusGeometry(outerRadius + 2.5 * SCALE, 1.5 * SCALE, 16, 64);
+            const frameMaterial = new THREE.MeshBasicMaterial({
+                color: 0xaaaaaa
+            });
+            const frame = new THREE.Mesh(frameGeometry, frameMaterial);
+            stargateGroup.add(frame);
+            
+            // Chevrons
+            for (let i = 0; i < 9; i++) {
+                const angle = (i / 9) * Math.PI * 2 - Math.PI / 2;
+                const chevronGroup = new THREE.Group();
+                
+                // Forme du chevron (V inversé)
+                const chevronShape = new THREE.Shape();
+                chevronShape.moveTo(0, 0);
+                chevronShape.lineTo(-1.5 * SCALE, 3 * SCALE);
+                chevronShape.lineTo(-1 * SCALE, 3.5 * SCALE);
+                chevronShape.lineTo(0, 1 * SCALE);
+                chevronShape.lineTo(1 * SCALE, 3.5 * SCALE);
+                chevronShape.lineTo(1.5 * SCALE, 3 * SCALE);
+                chevronShape.lineTo(0, 0);
+                
+                const extrudeSettings = { depth: 2 * SCALE, bevelEnabled: true, bevelThickness: 0.2 * SCALE, bevelSize: 0.2 * SCALE };
+                const chevronGeo = new THREE.ExtrudeGeometry(chevronShape, extrudeSettings);
+                
+                const chevronMaterial = new THREE.MeshBasicMaterial({
+                    color: 0x888888
+                });
+                const chevronMesh = new THREE.Mesh(chevronGeo, chevronMaterial);
+                chevronMesh.userData = { index: i, locked: false };
+                chevrons.push(chevronMesh);
+                
+                // Symbole cliquable
+                const symbolCanvas = document.createElement('canvas');
+                symbolCanvas.width = 256;
+                symbolCanvas.height = 256;
+                const ctx = symbolCanvas.getContext('2d');
+                ctx.fillStyle = '#ff6600';
+                ctx.font = 'bold 160px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(i.toString(), 128, 128);
+                
+                const symbolTexture = new THREE.CanvasTexture(symbolCanvas);
+                const symbolGeo = new THREE.PlaneGeometry(3 * SCALE, 3 * SCALE);
+                const symbolMat = new THREE.MeshBasicMaterial({
+                    map: symbolTexture,
+                    transparent: true,
+                    opacity: 0.9
+                });
+                const symbolMesh = new THREE.Mesh(symbolGeo, symbolMat);
+                symbolMesh.position.z = 2 * SCALE;
+                symbolMesh.userData = { isSymbol: true, symbolIndex: i };
+                chevronMesh.add(symbolMesh);
+                symbols.push(symbolMesh);
+                
+                const chevronRadius = outerRadius + 2 * SCALE;
+                chevronGroup.position.x = Math.cos(angle) * chevronRadius;
+                chevronGroup.position.y = Math.sin(angle) * chevronRadius;
+                chevronGroup.rotation.z = angle + Math.PI / 2;
+                chevronGroup.add(chevronMesh);
+                
+                stargateGroup.add(chevronGroup);
+            }
+            
+            // Vortex SIMPLIFIÉ (pas de shader complexe)
+            const eventHorizonGeometry = new THREE.CircleGeometry(innerRadius - 0.5 * SCALE, 64);
+            const eventHorizonMaterial = new THREE.MeshBasicMaterial({
+                color: 0x2266ff,
+                transparent: true,
+                opacity: 0.1,
+                side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending
+            });
+            
+            eventHorizon = new THREE.Mesh(eventHorizonGeometry, eventHorizonMaterial);
+            eventHorizon.position.z = 0.1 * SCALE;
+            stargateGroup.add(eventHorizon);
+            
+            console.log('✅ Vortex créé');
+            
+            // Lumières
+            const portalLight = new THREE.PointLight(0x4488ff, 0, 80 * SCALE);
+            portalLight.position.z = 5 * SCALE;
+            stargateGroup.add(portalLight);
+            stargateGroup.userData.portalLight = portalLight;
+            
+            // Lumières ambiantes autour du portail
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const light = new THREE.PointLight(0xff6600, 0.5, 40 * SCALE);
+                light.position.x = Math.cos(angle) * outerRadius * 1.2;
+                light.position.y = Math.sin(angle) * outerRadius * 1.2;
+                light.position.z = 2 * SCALE;
+                stargateGroup.add(light);
+            }
+            
+            stargateGroup.visible = false;
+            scene.add(stargateGroup);
+        }
+        
+        function createFloatingStores() {
+            for (let i = 0; i < 100; i++) {
+                const storeGroup = new THREE.Group();
+                
+                // Corps central (habitat principal)
+                const centralHullGeo = new THREE.CylinderGeometry(25 * SCALE, 28 * SCALE, 120 * SCALE, 16);
+                const hullMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xe8e8f0
+                });
+                const centralHull = new THREE.Mesh(centralHullGeo, hullMaterial);
+                centralHull.castShadow = true;
+                storeGroup.add(centralHull);
+                
+                // Bandes de détails sur le corps central
+                for (let j = 0; j < 5; j++) {
+                    const bandGeo = new THREE.TorusGeometry(27 * SCALE, 0.8 * SCALE, 8, 32);
+                    const bandMat = new THREE.MeshBasicMaterial({
+                        color: 0x00aaff
+                    });
+                    const band = new THREE.Mesh(bandGeo, bandMat);
+                    band.position.y = (j - 2) * 25 * SCALE;
+                    band.rotation.x = Math.PI / 2;
+                    storeGroup.add(band);
+                }
+                
+                // Modules d'habitation (6 modules)
+                const modulePositions = [
+                    { angle: 0 }, { angle: Math.PI / 3 }, { angle: 2 * Math.PI / 3 },
+                    { angle: Math.PI }, { angle: 4 * Math.PI / 3 }, { angle: 5 * Math.PI / 3 }
+                ];
+                
+                modulePositions.forEach((pos, idx) => {
+                    const moduleGroup = new THREE.Group();
+                    
+                    // Corps du module
+                    const moduleGeo = new THREE.BoxGeometry(10 * SCALE, 50 * SCALE, 10 * SCALE);
+                    const moduleMat = new THREE.MeshBasicMaterial({
+                        color: 0xddddee
+                    });
+                    const module = new THREE.Mesh(moduleGeo, moduleMat);
+                    moduleGroup.add(module);
+                    
+                    // Fenêtres (hublots) - 2 fenêtres par niveau
+                    for (let w = 0; w < 6; w++) {
+                        // Lumière intérieure
+                        const innerLight = new THREE.PointLight(0x88ccff, 2, 50 * SCALE);
+                        innerLight.position.set(0, (w - 2.5) * 8 * SCALE, 0);
+                        moduleGroup.add(innerLight);
+                    }
+                    
+                    const radius = 40 * SCALE;
+                    moduleGroup.position.x = Math.cos(pos.angle) * radius;
+                    moduleGroup.position.z = Math.sin(pos.angle) * radius;
+                    moduleGroup.rotation.y = -pos.angle;
+                    storeGroup.add(moduleGroup);
+                });
+                
+                // Panneaux solaires (4 paires)
+                for (let p = 0; p < 4; p++) {
+                    const angle = (p / 4) * Math.PI * 2;
+                    const panelGroup = new THREE.Group();
+                    
+                    // Bras de support horizontal
+                    const mainArmGeo = new THREE.BoxGeometry(80 * SCALE, 2 * SCALE, 2 * SCALE);
+                    const armMat = new THREE.MeshBasicMaterial({
+                        color: 0x888888
+                    });
+                    const mainArm = new THREE.Mesh(mainArmGeo, armMat);
+                    mainArm.position.x = 40 * SCALE;
+                    panelGroup.add(mainArm);
+                    
+                    // Panneaux solaires (double face)
+                    for (let side = -1; side <= 1; side += 2) {
+                        const panelGeo = new THREE.BoxGeometry(70 * SCALE, 25 * SCALE, 0.3 * SCALE);
+                        const panelMat = new THREE.MeshBasicMaterial({
+                            color: 0x0044ff
+                    });
+                    const panel = new THREE.Mesh(panelGeo, panelMat);
+                        panel.position.x = 80 * SCALE;
+                        panel.position.y = side * 25 * SCALE;
+                        panelGroup.add(panel);
+                    }
+                    
+                    // Position du groupe autour de la station
+                    panelGroup.position.x = Math.cos(angle) * 30 * SCALE;
+                    panelGroup.position.z = Math.sin(angle) * 30 * SCALE;
+                    panelGroup.rotation.y = angle;
+                    storeGroup.add(panelGroup);
+                }
+                
+                // Antennes de communication
+                for (let a = 0; a < 4; a++) {
+                    const antennaGeo = new THREE.CylinderGeometry(0.3 * SCALE, 0.3 * SCALE, 40 * SCALE, 8);
+                    const antennaMat = new THREE.MeshBasicMaterial({
+                        color: 0xcccccc
+                    });
+                    const antenna = new THREE.Mesh(antennaGeo, antennaMat);
+                    
+                    const angle = (a / 4) * Math.PI * 2;
+                    antenna.position.x = Math.cos(angle) * 15 * SCALE;
+                    antenna.position.y = 70 * SCALE;
+                    antenna.position.z = Math.sin(angle) * 15 * SCALE;
+                    antenna.rotation.x = Math.PI / 6;
+                    antenna.rotation.y = angle;
+                    storeGroup.add(antenna);
+                    
+                    // Lumière clignotante rouge
+                    const warningLight = new THREE.PointLight(0xff0000, 2, 20 * SCALE);
+                    warningLight.position.x = Math.cos(angle) * 15 * SCALE;
+                    warningLight.position.y = 90 * SCALE;
+                    warningLight.position.z = Math.sin(angle) * 15 * SCALE;
+                    storeGroup.add(warningLight);
+                }
+                
+                // Réacteurs/Propulseurs
+                for (let r = 0; r < 2; r++) {
+                    const thrusterGeo = new THREE.CylinderGeometry(8 * SCALE, 12 * SCALE, 20 * SCALE, 16);
+                    const thrusterMat = new THREE.MeshBasicMaterial({
+                        color: 0x333333
+                    });
+                    const thruster = new THREE.Mesh(thrusterGeo, thrusterMat);
+                    const angle = r * Math.PI;
+                    thruster.position.x = Math.cos(angle) * 20 * SCALE;
+                    thruster.position.y = -70 * SCALE;
+                    thruster.position.z = Math.sin(angle) * 20 * SCALE;
+                    storeGroup.add(thruster);
+                    
+                    // Lumière du réacteur
+                    const thrusterLight = new THREE.PointLight(0x00ccff, 5, 80 * SCALE);
+                    thrusterLight.position.x = Math.cos(angle) * 20 * SCALE;
+                    thrusterLight.position.y = -85 * SCALE;
+                    thrusterLight.position.z = Math.sin(angle) * 20 * SCALE;
+                    storeGroup.add(thrusterLight);
+                }
+                
+                // Lumière principale de la station
+                const stationLight = new THREE.PointLight(0x88ccff, 15, 600 * SCALE);
+                storeGroup.add(stationLight);
+                
+                storeGroup.position.set(
+                    (Math.random() - 0.5) * 80000,
+                    400 + Math.random() * 1200,
+                    (Math.random() - 0.5) * 80000
+                );
+                storeGroup.rotation.y = Math.random() * Math.PI * 2;
+                scene.add(storeGroup);
+                
+                floatingStores.push(storeGroup);
+            }
+            
+            console.log('✅ Créé', floatingStores.length, 'stations spatiales');
+        }
+        
+        function createSmallWhiteShuttle() {
+            // Navette blanche avec fenêtre rouge
+            const shuttleGroup = new THREE.Group();
+            const shuttleScale = SCALE * 3;
+            
+            // Corps sphérique blanc
+            const shuttleGeometry = new THREE.SphereGeometry(shuttleScale, 32, 32);
+            const shuttleMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const shuttleBody = new THREE.Mesh(shuttleGeometry, shuttleMaterial);
+            shuttleGroup.add(shuttleBody);
+            
+            // Fenêtre rouge
+            const windowGeometry = new THREE.SphereGeometry(shuttleScale * 0.44, 16, 16);
+            const windowMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xff0000, 
+                transparent: true, 
+                opacity: 0.9
+            });
+            const shuttleWindow = new THREE.Mesh(windowGeometry, windowMaterial);
+            shuttleWindow.position.set(0, 0, shuttleScale * 1.06);
+            shuttleWindow.scale.set(1, 1, 0.5);
+            shuttleGroup.add(shuttleWindow);
+            
+            // Lumière rouge
+            const windowLight = new THREE.PointLight(0xff0000, 2, shuttleScale * 2);
+            windowLight.position.copy(shuttleWindow.position);
+            shuttleGroup.add(windowLight);
+            
+            return shuttleGroup;
+        }
+        
+        function createSmallNamekShip() {
+            // Créer une version mini du vaisseau Namek
+            const namekGroup = new THREE.Group();
+            const namekScale = SCALE * 8; // x2 plus grande pour meilleure visibilité
+            
+            // Corps principal - sphère métallique (couleur plus claire pour visibilité)
+            const bodyGeometry = new THREE.SphereGeometry(namekScale, 24, 24);
+            const bodyMaterial = new THREE.MeshBasicMaterial({ color: 0xc0d0e0 }); // Plus clair
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            namekGroup.add(body);
+            
+            // Dôme vert transparent sur le dessus (plus brillant)
+            const domeGeometry = new THREE.SphereGeometry(namekScale * 0.5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+            const domeMaterial = new THREE.MeshBasicMaterial({
+                color: 0x44ff66, // Plus brillant
+                transparent: true,
+                opacity: 0.8
+            });
+            const dome = new THREE.Mesh(domeGeometry, domeMaterial);
+            dome.position.y = namekScale * 0.7;
+            namekGroup.add(dome);
+            
+            // Base du dôme
+            const domeBaseGeometry = new THREE.CylinderGeometry(namekScale * 0.5, namekScale * 0.5, namekScale * 0.06, 16);
+            const domeBaseMaterial = new THREE.MeshBasicMaterial({ color: 0x4a6a50 });
+            const domeBase = new THREE.Mesh(domeBaseGeometry, domeBaseMaterial);
+            domeBase.position.y = namekScale * 0.67;
+            namekGroup.add(domeBase);
+            
+            // Anneau central (plus épais et plus clair)
+            const ringGeometry = new THREE.TorusGeometry(namekScale * 1.04, namekScale * 0.12, 8, 24);
+            const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff }); // Blanc pour visibilité
+            const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+            ring.rotation.x = Math.PI / 2;
+            namekGroup.add(ring);
+            
+            // 6 grands pieds répartis uniformément (plus clairs)
+            const legMaterial = new THREE.MeshBasicMaterial({ color: 0xd0e0f0 }); // Très clair
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2;
+                const legGroup = new THREE.Group();
+                
+                // Base de connexion
+                const connectionGeometry = new THREE.SphereGeometry(namekScale * 0.16, 8, 8);
+                const connection = new THREE.Mesh(connectionGeometry, legMaterial);
+                legGroup.add(connection);
+                
+                // Pied principal (plus épais)
+                const legLength = namekScale * 2.5;
+                const legGeometry = new THREE.ConeGeometry(namekScale * 0.2, legLength, 6);
+                const leg = new THREE.Mesh(legGeometry, legMaterial);
+                leg.rotation.z = -Math.PI / 2;
+                leg.position.x = legLength / 2;
+                legGroup.add(leg);
+                
+                // Pointe (plus grande)
+                const tipGeometry = new THREE.ConeGeometry(namekScale * 0.15, namekScale * 0.5, 6);
+                const tip = new THREE.Mesh(tipGeometry, legMaterial);
+                tip.rotation.z = -Math.PI / 2;
+                tip.position.x = legLength + namekScale * 0.25;
+                legGroup.add(tip);
+                
+                legGroup.position.set(
+                    Math.cos(angle) * namekScale,
+                    -namekScale * 0.1,
+                    Math.sin(angle) * namekScale
+                );
+                legGroup.rotation.y = angle;
+                legGroup.rotation.z = -0.3;
+                namekGroup.add(legGroup);
+            }
+            
+            // 4 petites cornes décoratives (plus visibles)
+            for (let i = 0; i < 4; i++) {
+                const angle = (i / 4) * Math.PI * 2 + Math.PI / 4;
+                const hornGroup = new THREE.Group();
+                
+                const hornLength = namekScale * 1.2;
+                const hornGeometry = new THREE.ConeGeometry(namekScale * 0.12, hornLength, 6);
+                const horn = new THREE.Mesh(hornGeometry, legMaterial);
+                horn.rotation.z = -Math.PI / 2;
+                horn.position.x = hornLength / 2;
+                hornGroup.add(horn);
+                
+                hornGroup.position.set(
+                    Math.cos(angle) * namekScale,
+                    0,
+                    Math.sin(angle) * namekScale
+                );
+                hornGroup.rotation.y = angle;
+                hornGroup.rotation.z = -0.2;
+                namekGroup.add(hornGroup);
+            }
+            
+            // Lumière verte pour le dôme (plus forte pour être visible)
+            const domeLight = new THREE.PointLight(0x2a8844, 3, namekScale * 5);
+            domeLight.position.y = namekScale * 0.7;
+            namekGroup.add(domeLight);
+            
+            console.log('🛸 Vaisseau Namek créé - Scale:', namekScale);
+            
+            return namekGroup;
+        }
+        
+        function createFlyingCars() {
+            const totalShuttles = 150;
+            const thirdCount = Math.floor(totalShuttles / 3); // 50 de chaque
+            
+            for (let i = 0; i < totalShuttles; i++) {
+                let carGroup;
+                let shuttleType;
+                
+                // Répartition : 33% X-Wing, 33% Blanches, 33% Namek
+                if (i < thirdCount) {
+                    // 0-49 : Navettes blanches avec fenêtre rouge
+                    carGroup = createSmallWhiteShuttle();
+                    shuttleType = 'white';
+                } else if (i < thirdCount * 2) {
+                    // 50-99 : Vaisseaux Namek
+                    carGroup = createSmallNamekShip();
+                    shuttleType = 'namek';
+                } else {
+                    // 100-149 : X-Wing orange (anciennes navettes)
+                    carGroup = new THREE.Group();
+                    shuttleType = 'xwing';
+                
+                // Corps central (navette) PLUS GRAND
+                const centralGeo = new THREE.CylinderGeometry(5 * SCALE, 6 * SCALE, 50 * SCALE, 8);
+                const carMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xff8800
+                });
+                const central = new THREE.Mesh(centralGeo, carMaterial);
+                central.rotation.z = Math.PI / 2;
+                carGroup.add(central);
+                
+                // Cockpit avant PLUS GRAND
+                const cockpitGeo = new THREE.SphereGeometry(8 * SCALE, 16, 16);
+                const cockpitMat = new THREE.MeshBasicMaterial({
+                    color: 0x88ddff
+                });
+                const cockpit = new THREE.Mesh(cockpitGeo, cockpitMat);
+                cockpit.position.x = 30 * SCALE;
+                cockpit.scale.set(1, 0.8, 0.8);
+                carGroup.add(cockpit);
+                
+                // Ailes en croix (horizontales) PLUS GRANDES
+                const wingGeo = new THREE.BoxGeometry(100 * SCALE, 3 * SCALE, 15 * SCALE);
+                const wingMat = new THREE.MeshBasicMaterial({
+                    color: 0xdd6600
+                });
+                const wingsH = new THREE.Mesh(wingGeo, wingMat);
+                carGroup.add(wingsH);
+                
+                // Ailes verticales
+                const wingsV = new THREE.Mesh(wingGeo, wingMat);
+                wingsV.rotation.z = Math.PI / 2;
+                carGroup.add(wingsV);
+                
+                // Moteurs aux extrémités
+                const enginePositions = [
+                    { x: 0, y: 50 * SCALE, z: 0 },
+                    { x: 0, y: -50 * SCALE, z: 0 },
+                    { x: 0, y: 0, z: 50 * SCALE },
+                    { x: 0, y: 0, z: -50 * SCALE }
+                ];
+                
+                enginePositions.forEach(pos => {
+                    const engineGeo = new THREE.CylinderGeometry(3 * SCALE, 5 * SCALE, 12 * SCALE, 8);
+                    const engineMat = new THREE.MeshBasicMaterial({
+                        color: 0x00ffff
+                    });
+                    const engine = new THREE.Mesh(engineGeo, engineMat);
+                    engine.position.set(pos.x, pos.y, pos.z);
+                    engine.rotation.x = Math.PI / 2;
+                    carGroup.add(engine);
+                    
+                    // Lueur des propulseurs BEAUCOUP PLUS FORTE
+                    const engineLight = new THREE.PointLight(0x00ffff, 5, 100 * SCALE);
+                    engineLight.position.set(pos.x - 10 * SCALE, pos.y, pos.z);
+                    carGroup.add(engineLight);
+                });
+                
+                // Feux de navigation PLUS FORTS
+                const navLightR = new THREE.PointLight(0xff0000, 3, 50 * SCALE);
+                navLightR.position.set(0, 50 * SCALE, 0);
+                carGroup.add(navLightR);
+                
+                const navLightG = new THREE.PointLight(0x00ff00, 3, 50 * SCALE);
+                navLightG.position.set(0, -50 * SCALE, 0);
+                carGroup.add(navLightG);
+                }
+                
+                // Position et rotation communes pour tous les types
+                carGroup.position.set(
+                    (Math.random() - 0.5) * 30000,
+                    300 + Math.floor(Math.random() * 5) * 200,
+                    (Math.random() - 0.5) * 30000
+                );
+                carGroup.rotation.y = Math.random() * Math.PI * 2;
+                scene.add(carGroup);
+                
+                flyingCars.push({
+                    mesh: carGroup,
+                    speed: (1.5 + Math.random() * 3) * SCALE,
+                    level: carGroup.position.y,
+                    type: shuttleType
+                });
+            }
+            
+            const whiteCount = flyingCars.filter(c => c.type === 'white').length;
+            const namekCount = flyingCars.filter(c => c.type === 'namek').length;
+            const xwingCount = flyingCars.filter(c => c.type === 'xwing').length;
+            
+            console.log('✅ Créé', flyingCars.length, 'navettes spatiales:');
+            console.log('   - Blanches:', whiteCount);
+            console.log('   - Namek:', namekCount);
+            console.log('   - X-Wing:', xwingCount);
+        }
+        
+        function createStripedTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            
+            const stripes = 8;
+            const stripeHeight = canvas.height / stripes;
+            
+            for (let i = 0; i < stripes; i++) {
+                ctx.fillStyle = (i % 2 === 0) ? '#d4c4a8' : '#2a5544';
+                ctx.fillRect(0, i * stripeHeight, canvas.width, stripeHeight);
+            }
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            return texture;
+        }
+        
+        function createSphereWithWindows(x, y, z, radius, numWindows) {
+            const group = new THREE.Group();
+            
+            // Sphère principale avec texture rayée
+            const sphereGeometry = new THREE.SphereGeometry(radius, 32, 32);
+            const sphereMaterial = new THREE.MeshBasicMaterial({
+                map: createStripedTexture(),
+                color: 0xffffff
+            });
+            const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+            sphere.castShadow = true;
+            sphere.receiveShadow = true;
+            group.add(sphere);
+            
+            // Fenêtres
+            const windowMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x1a4444,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            const windowWidth = radius * 0.25;
+            const windowHeight = radius * 0.35;
+            const windowGeometry = new THREE.BoxGeometry(windowWidth, windowHeight, 0.1);
+            
+            // Fenêtres autour de l'équateur
+            for (let i = 0; i < numWindows; i++) {
+                const angle = (i / numWindows) * Math.PI * 2;
+                const distance = radius + 0.05;
+                
+                const window1 = new THREE.Mesh(windowGeometry, windowMaterial);
+                window1.position.set(
+                    Math.cos(angle) * distance,
+                    0,
+                    Math.sin(angle) * distance
+                );
+                window1.lookAt(0, 0, 0);
+                group.add(window1);
+                
+                // Lumière intérieure
+                const windowLight = new THREE.PointLight(0x44aaaa, 1, radius * 4);
+                windowLight.position.copy(window1.position);
+                group.add(windowLight);
+            }
+            
+            group.position.set(x, y, z);
+            scene.add(group);
+            return group;
+        }
+        
+        function createCapsuleSpheres() {
+            // Créer 240 sphères Capsule Corp sur 3 niveaux sans collision
+            const spheresPerLevel = 80;
+            const levels = 3;
+            const sphereConfigs = [];
+            const minDistance = 1500; // Distance minimale entre centres de sphères
+            const maxAttempts = 1000; // Tentatives max par sphère
+            
+            // Définir les 3 niveaux de hauteur
+            const levelHeights = [
+                { min: 200, max: 1000 },   // Niveau bas
+                { min: 1200, max: 2000 },  // Niveau moyen
+                { min: 2200, max: 3000 }   // Niveau haut
+            ];
+            
+            // Générer les sphères pour chaque niveau
+            for (let level = 0; level < levels; level++) {
+                const levelHeight = levelHeights[level];
+                
+                for (let i = 0; i < spheresPerLevel; i++) {
+                    let validPosition = false;
+                    let attempts = 0;
+                    let config;
+                    
+                    while (!validPosition && attempts < maxAttempts) {
+                        // Taille aléatoire de sphère
+                        const sizeCategory = Math.random();
+                        let radius, windows;
+                        const isGiant = Math.random() < 0.3; // 30% de sphères géantes
+                        
+                        if (sizeCategory < 0.1) { // 10% grandes
+                            radius = 50 * SCALE + Math.random() * 20 * SCALE;
+                            windows = 12;
+                        } else if (sizeCategory < 0.3) { // 20% moyennes
+                            radius = 30 * SCALE + Math.random() * 15 * SCALE;
+                            windows = 8;
+                        } else { // 70% petites
+                            radius = 15 * SCALE + Math.random() * 15 * SCALE;
+                            windows = 6;
+                        }
+                        
+                        // 30% des sphères sont 70% plus grandes
+                        if (isGiant) {
+                            radius = radius * 1.7;
+                            windows = Math.max(windows, 12); // Plus de fenêtres pour les géantes
+                        }
+                        
+                        // Position aléatoire dans une zone étendue
+                        config = {
+                            x: (Math.random() - 0.5) * 10000,
+                            y: levelHeight.min + Math.random() * (levelHeight.max - levelHeight.min),
+                            z: (Math.random() - 0.5) * 10000,
+                            radius: radius,
+                            windows: windows,
+                            level: level
+                        };
+                        
+                        // Vérifier collision avec sphères existantes
+                        validPosition = true;
+                        for (let existing of sphereConfigs) {
+                            const dx = config.x - existing.x;
+                            const dy = config.y - existing.y;
+                            const dz = config.z - existing.z;
+                            const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                            const minRequiredDistance = config.radius + existing.radius + minDistance;
+                            
+                            if (distance < minRequiredDistance) {
+                                validPosition = false;
+                                break;
+                            }
+                        }
+                        
+                        attempts++;
+                    }
+                    
+                    if (validPosition) {
+                        sphereConfigs.push(config);
+                    }
+                }
+            }
+            
+            // Créer les sphères
+            sphereConfigs.forEach(config => {
+                const sphere = createSphereWithWindows(
+                    config.x, 
+                    config.y, 
+                    config.z, 
+                    config.radius, 
+                    config.windows
+                );
+                capsuleSpheres.push(sphere);
+            });
+            
+            console.log('✅ Créé', capsuleSpheres.length, 'sphères Capsule Corp sur 3 niveaux (sans collision)');
+            console.log('   - Niveau 1 (bas): Y 200-1000');
+            console.log('   - Niveau 2 (moyen): Y 1200-2000');
+            console.log('   - Niveau 3 (haut): Y 2200-3000');
+        }
+        
+        function createShuttle() {
+            // Navette sphérique blanche (échelle adaptée à space.html)
+            const shuttleScale = SCALE * 16; // x20 plus grande (x2 de plus)
+            const shuttleGeometry = new THREE.SphereGeometry(shuttleScale, 64, 64);
+            const shuttleMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xffffff
+            });
+            shuttle = new THREE.Mesh(shuttleGeometry, shuttleMaterial);
+            shuttle.position.set(0, 600, 0); // Position de départ
+            scene.add(shuttle);
+
+            // Lumière pour le glow rouge de la fenêtre
+            windowLight = new THREE.PointLight(0xff0000, 2, shuttleScale * 2);
+            windowLight.position.copy(shuttle.position);
+            scene.add(windowLight);
+
+            // Fenêtre rouge épousant la forme
+            const windowGeometry = new THREE.SphereGeometry(shuttleScale * 0.44, 32, 32);
+            windowMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xff0000, 
+                transparent: true, 
+                opacity: 0.9
+            });
+            shuttleWindow = new THREE.Mesh(windowGeometry, windowMaterial);
+            shuttleWindow.position.set(0, 0, shuttleScale * 1.06);
+            shuttleWindow.scale.set(1, 1, 0.5);
+            shuttle.add(shuttleWindow);
+
+            // Bord de la fenêtre (anneau noir)
+            const windowFrameGeometry = new THREE.RingGeometry(shuttleScale * 0.44, shuttleScale * 0.5, 32);
+            const windowFrameMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
+            const windowFrame = new THREE.Mesh(windowFrameGeometry, windowFrameMaterial);
+            windowFrame.rotation.x = Math.PI / 2;
+            windowFrame.position.set(0, 0, 0);
+            shuttleWindow.add(windowFrame);
+
+            // Glow rouge pour la fenêtre
+            const windowGlowGeometry = new THREE.SphereGeometry(shuttleScale * 0.5, 32, 32);
+            windowGlowMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xff0000, 
+                transparent: true, 
+                opacity: 0.3 
+            });
+            const windowGlow = new THREE.Mesh(windowGlowGeometry, windowGlowMaterial);
+            windowGlow.position.set(0, 0, 0);
+            windowGlow.scale.set(1, 1, 0.5);
+            shuttleWindow.add(windowGlow);
+
+            console.log('✅ Navette créée et prête à piloter (sans support)');
+        }
+        
+        function addParticles() {
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particlesCount = 8000;
+            const posArray = new Float32Array(particlesCount * 3);
+            
+            for (let i = 0; i < particlesCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 6000;
+            }
+            
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            
+            const particlesMaterial = new THREE.PointsMaterial({
+                color: 0x00ffff,
+                size: 0.8,
+                blending: THREE.AdditiveBlending,
+                transparent: true,
+                opacity: 0.6
+            });
+            
+            const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particlesMesh);
+        }
+        
+        function toggleStargate() {
+            stargateVisible = !stargateVisible;
+            stargateGroup.visible = stargateVisible;
+            
+            if (stargateVisible) {
+                // Positionner devant la caméra
+                const forward = new THREE.Vector3(0, 0, -1);
+                forward.applyQuaternion(camera.quaternion);
+                stargateGroup.position.copy(camera.position).add(forward.multiplyScalar(300));
+                stargateGroup.lookAt(camera.position);
+                
+                console.log('Stargate activé à la position:', stargateGroup.position);
+                document.getElementById('stargate-info').style.display = 'block';
+            } else {
+                document.getElementById('stargate-info').style.display = 'none';
+            }
+        }
+        
+        function toggleCameraMode() {
+            freeCameraMode = !freeCameraMode;
+            
+            if (freeCameraMode) {
+                // Passer en mode caméra libre
+                savedCameraPosition.copy(camera.position);
+                freeCameraEuler.copy(euler);
+                console.log('📷 Mode caméra libre 360° activé - Bougez la souris pour regarder autour');
+                showNotification('📷 CAMERA LIBRE 360° - Appuyez sur C pour revenir');
+            } else {
+                // Revenir en mode pilotage navette
+                console.log('🚀 Mode pilotage navette');
+                showNotification('🚀 MODE PILOTAGE NAVETTE');
+            }
+        }
+        
+        function showNotification(message) {
+            // Créer ou mettre à jour la notification
+            let notification = document.getElementById('camera-notification');
+            if (!notification) {
+                notification = document.createElement('div');
+                notification.id = 'camera-notification';
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: rgba(0, 255, 255, 0.9);
+                    color: #000;
+                    padding: 20px 40px;
+                    border-radius: 10px;
+                    font-size: 24px;
+                    font-weight: bold;
+                    z-index: 1000;
+                    box-shadow: 0 0 30px rgba(0, 255, 255, 0.8);
+                `;
+                document.body.appendChild(notification);
+            }
+            notification.textContent = message;
+            notification.style.display = 'block';
+            
+            // Cacher après 2 secondes
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 2000);
+        }
+        
+        function dialSymbol(symbolIndex) {
+            if (dialedSymbols.length >= 7) return;
+            
+            isDialing = true;
+            dialedSymbols.push(symbolIndex);
+            
+            const symbolAngle = (symbolIndex / 9) * Math.PI * 2 - Math.PI / 2;
+            targetRotation = -symbolAngle;
+            
+            setTimeout(() => {
+                chevrons[symbolIndex].material.color.setHex(0xff6600);
+                chevrons[symbolIndex].userData.locked = true;
+                
+                document.getElementById('chevron-status').textContent = 
+                    `Chevrons verrouillés: ${dialedSymbols.length}/7`;
+                
+                if (dialedSymbols.length === 7) {
+                    checkSequence();
+                }
+                
+                isDialing = false;
+            }, 2000);
+        }
+        
+        function checkSequence() {
+            let correct = true;
+            for (let i = 0; i < 7; i++) {
+                if (dialedSymbols[i] !== CORRECT_SEQUENCE[i]) {
+                    correct = false;
+                    break;
+                }
+            }
+            
+            if (correct) {
+                activateStargate();
+            } else {
+                setTimeout(() => {
+                    resetStargate();
+                    alert('Séquence incorrecte! Essayez encore.');
+                }, 1000);
+            }
+        }
+        
+        function activateStargate() {
+            eventHorizon.material.opacity = 0.9;
+            eventHorizon.material.color.setHex(0x4488ff);
+            stargateGroup.userData.portalLight.intensity = 15;
+            stargateGroup.userData.activated = true;
+            
+            // Allumer les chevrons en 3D
+            selectedChevrons.forEach(symbolIndex => {
+                if (chevrons[symbolIndex]) {
+                    chevrons[symbolIndex].material.color.setHex(0xff6600);
+                }
+            });
+            
+            document.getElementById('chevron-status').textContent = 
+                'STARGATE ACTIVÉ! Approchez-vous...';
+            
+            console.log('🌀 Stargate activé!');
+        }
+        
+        function resetStargate() {
+            selectedChevrons = [];
+            dialedSymbols = [];
+            currentRotation = 0;
+            targetRotation = 0;
+            eventHorizon.material.opacity = 0.1;
+            eventHorizon.material.color.setHex(0x2266ff);
+            stargateGroup.userData.portalLight.intensity = 0;
+            stargateGroup.userData.activated = false;
+            
+            chevrons.forEach(chevron => {
+                chevron.material.color.setHex(0x888888);
+                chevron.userData.locked = false;
+            });
+            
+            resetChevronInterface();
+            
+            document.getElementById('chevron-status').textContent = 
+                'Appuyez sur E pour composer';
+        }
+        
+        function updateMovement(delta) {
+            if (!shuttle) return;
+            
+            const moveSpeed = 400.0 * delta;
+            
+            // Animation de la fenêtre de la navette (pulsation)
+            if (windowMaterial && windowGlowMaterial) {
+                const time = Date.now() * 0.001;
+                windowMaterial.opacity = 0.8 + Math.sin(time * 2) * 0.1;
+                windowGlowMaterial.opacity = 0.2 + Math.sin(time * 3) * 0.1;
+                if (windowLight) {
+                    windowLight.intensity = 1.5 + Math.sin(time * 1.5) * 0.5;
+                }
+                if (shuttleWindow) {
+                    shuttleWindow.rotation.y = Math.sin(time * 0.5) * 0.1;
+                }
+            }
+            
+            if (freeCameraMode) {
+                // Mode caméra libre 360° - La navette continue de bouger
+            direction.z = Number(moveForward) - Number(moveBackward);
+            direction.x = Number(moveRight) - Number(moveLeft);
+            direction.y = Number(moveUp) - Number(moveDown);
+            direction.normalize();
+            
+            // Mobile joystick
+            if (isMobile && joystickActive) {
+                direction.z = -joystickDelta.y;
+                direction.x = joystickDelta.x;
+            }
+            
+            // Clic droit pour monter/descendre
+            if (rightMouseDown) {
+                direction.y = 1;
+            }
+            
+            if (direction.z !== 0) {
+                velocity.z -= direction.z * moveSpeed;
+            }
+            if (direction.x !== 0) {
+                velocity.x -= direction.x * moveSpeed;
+            }
+            if (direction.y !== 0) {
+                    shuttle.position.y += direction.y * moveSpeed;
+            }
+            
+                shuttle.quaternion.setFromEuler(euler);
+            
+            const forward = new THREE.Vector3(0, 0, -1);
+                forward.applyQuaternion(shuttle.quaternion);
+            const right = new THREE.Vector3(1, 0, 0);
+                right.applyQuaternion(shuttle.quaternion);
+            
+                shuttle.position.addScaledVector(forward, velocity.z);
+                shuttle.position.addScaledVector(right, velocity.x);
+            
+            velocity.multiplyScalar(0.85);
+                
+                if (windowLight) {
+                    windowLight.position.copy(shuttle.position);
+                }
+                
+                // Caméra libre - contrôle avec la souris uniquement
+                camera.quaternion.setFromEuler(freeCameraEuler);
+                
+            } else {
+                // Mode pilotage navette normal
+                direction.z = Number(moveForward) - Number(moveBackward);
+                direction.x = Number(moveRight) - Number(moveLeft);
+                direction.y = Number(moveUp) - Number(moveDown);
+                direction.normalize();
+                
+                // Mobile joystick
+                if (isMobile && joystickActive) {
+                    direction.z = -joystickDelta.y;
+                    direction.x = joystickDelta.x;
+                }
+                
+                // Clic droit pour monter/descendre
+                if (rightMouseDown) {
+                    direction.y = 1;
+                }
+                
+                // Calculer les mouvements de la navette
+                if (direction.z !== 0) {
+                    velocity.z -= direction.z * moveSpeed;
+                }
+                if (direction.x !== 0) {
+                    velocity.x -= direction.x * moveSpeed;
+                }
+                if (direction.y !== 0) {
+                    shuttle.position.y += direction.y * moveSpeed;
+                }
+                
+                // Appliquer l'orientation de la caméra à la navette
+                shuttle.quaternion.setFromEuler(euler);
+                
+                const forward = new THREE.Vector3(0, 0, -1);
+                forward.applyQuaternion(shuttle.quaternion);
+                const right = new THREE.Vector3(1, 0, 0);
+                right.applyQuaternion(shuttle.quaternion);
+                
+                // Déplacer la navette
+                shuttle.position.addScaledVector(forward, velocity.z);
+                shuttle.position.addScaledVector(right, velocity.x);
+                
+                velocity.multiplyScalar(0.85);
+                
+                // Mise à jour de la lumière de fenêtre
+                if (windowLight) {
+                    windowLight.position.copy(shuttle.position);
+                }
+                
+                // Caméra suit la navette en vue 3ème personne
+                const cameraOffset = new THREE.Vector3(0, cameraHeight, cameraDistance);
+                cameraOffset.applyQuaternion(shuttle.quaternion);
+                camera.position.copy(shuttle.position).add(cameraOffset);
+                camera.quaternion.copy(shuttle.quaternion);
+            }
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        let prevTime = performance.now();
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const time = performance.now();
+            const delta = (time - prevTime) / 1000;
+            prevTime = time;
+            
+            updateMovement(delta);
+            
+            // Voitures volantes
+            flyingCars.forEach(car => {
+                const forward = new THREE.Vector3(
+                    Math.sin(car.mesh.rotation.y),
+                    0,
+                    Math.cos(car.mesh.rotation.y)
+                );
+                car.mesh.position.add(forward.multiplyScalar(car.speed));
+                
+                // Rester dans la zone
+                const distFromCenter = Math.sqrt(
+                    car.mesh.position.x * car.mesh.position.x + 
+                    car.mesh.position.z * car.mesh.position.z
+                );
+                if (distFromCenter > 40000) {
+                    car.mesh.position.x = (Math.random() - 0.5) * 20000;
+                    car.mesh.position.z = (Math.random() - 0.5) * 20000;
+                    car.mesh.rotation.y = Math.random() * Math.PI * 2;
+                }
+            });
+            
+            // Stations spatiales
+            floatingStores.forEach((store, index) => {
+                store.position.y += Math.sin(Date.now() * 0.0005 + index) * 0.3;
+                store.rotation.y += 0.0005;
+                
+                // Rotation des anneaux
+                store.children.forEach(child => {
+                    if (child.userData.rotationSpeed) {
+                        child.rotation.y += child.userData.rotationSpeed;
+                    }
+                });
+            });
+            
+            // Sphères Capsule Corp - rotation lente
+            capsuleSpheres.forEach((sphere, index) => {
+                sphere.rotation.y += 0.002;
+                sphere.position.y += Math.sin(Date.now() * 0.0003 + index) * 0.2;
+            });
+            
+            // Animation Stargate
+            if (stargateVisible && stargateRing) {
+                if (Math.abs(targetRotation - currentRotation) > 0.01) {
+                    currentRotation += (targetRotation - currentRotation) * 0.03;
+                    stargateRing.rotation.z = currentRotation;
+                }
+                
+                if (eventHorizon && stargateGroup.userData.activated) {
+                    // Pulsation lumineuse
+                    const pulse = Math.sin(time * 0.002) * 0.3 + 0.7;
+                    stargateGroup.userData.portalLight.intensity = 15 * pulse;
+                    eventHorizon.material.opacity = 0.5 + pulse * 0.4;
+                }
+                
+                // Vérifier proximité avec la navette
+                const distance = shuttle ? shuttle.position.distanceTo(stargateGroup.position) : camera.position.distanceTo(stargateGroup.position);
+                const threshold = shuttle ? 200 : 80; // Distance plus grande pour la navette
+                if (distance < threshold && stargateGroup.userData.activated) {
+                    console.log('🌀 Traversée du Stargate ! Distance:', distance);
+                    window.location.href = 'index.html';
+                }
+            }
+            
+            // Mettre à jour la minimap
+            drawMinimap();
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Rendre les fonctions globales pour les boutons HTML
+        window.validateSequence = validateSequence;
+        window.resetChevronInterface = resetChevronInterface;
+        window.closeChevronInterface = closeChevronInterface;
+        
+        init();
+    </script>
+</body>
+</html>
